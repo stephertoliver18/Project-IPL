@@ -1,0 +1,26 @@
+# Database files 
+*.db
+*.sqlite
+*.sqlite3
+
+# env files 
+.env
+*.env.local
+
+# IDE files 
+.vscode/
+.idea/
+*.swp
+*.swo
+
+#Os files 
+.DS_Store
+Thumbs.db
+
+#Logs
+*.log
+logs/
+
+# Credentials 
+config/credentials.yml
+config/db.yml

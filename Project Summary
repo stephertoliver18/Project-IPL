@@ -1,0 +1,105 @@
+PROJECT 3380
+
+
+
+FD for SUMMARY:
+“The summary tables are materialized aggregates derived from base tables. They are intentionally denormalized with respect to the overall schema to improve query performance for the interface. They can be rebuilt from the base tables at any time.”
+
+PlayerSeasonBatting(season_year, person_id, runs, balls_faced, fours, sixes, outs, PK(season_year, person_id))
+* (season_year, person_id) → runs, balls_faced, fours, sixes, outs
+PlayerSeasonBowling(season_year, person_id, wickets, balls_bowled, runs_conceded, wides, noballs, PK(season_year, person_id))
+* (season_year, person_id) → wickets, balls_bowled, runs_conceded, wides, noballs
+And you should explicitly state: these are derived from base tables.
+
+Typical flow:
+
+Main Menu
+
+    Browse basics
+        list seasons
+        list teams
+        list venues
+    Leaderboards (fast—use summary tables)
+        top run scorers by season
+        top wicket takers by season
+        best players (overseas if you add that mapping)
+    Match analysis
+        view match summary (teams, toss, winner, margin, player of match)
+        innings totals and run rates
+    Advanced queries
+        powerplay scoring rates
+        venue trends
+        toss decision impact
+    Admin
+        reset database (truncate)
+        populate database (run importer)
+        refresh stats tables
+
+MAIN MENU:
+IPL Analytics DB (Cricsheet)
+Connected to: uranium.cs.umanitoba.ca  | DB: comp3380_groupXX
+
+1) Browse basics
+2) Leaderboards
+3) Match analysis
+4) Advanced queries
+5) Admin
+0) Exit
+Select option:
+
+
+Browse basics
+1) List seasons
+2) List teams
+3) List venues
+0) Back
+Select option:
+
+Leaderboards 
+1. top run scorers by season (orange Cap)
+2. top wicket takers by season (purple Cap)
+3. best players (overseas if you add that mapping) - M
+4. Most Player of the Match
+5. Back
+Select Option:
+
+Match analysis
+1. view match summary (teams, toss, winner, margin, player of match)
+2. innings totals and run rates
+
+Advanced queries
+1. powerplay scoring rates
+2. venue trends
+3. toss decision impact
+
+Admin
+1. reset database (truncate)
+2. populate database (run importer)
+3. refresh stats tables
+4. Back
+Select Option
+
+
+Query Ideas:
+12. Compare two seasons for a player! 
+13. Teams win % in for seasons (all, two, five years)
+14.  Best Economy (career, season, match) 
+15.  Number of Matches won by the team chasing (at a particular venue (home or away), defending, winning the toss
+
+
+Summary:
+We are analysing the data from 18 editions from 2008 - 2025 of the Indian Premier League. IPL is the India’s version of cricket league that consist of indian and overseas players. As a huge follower of the cricket  IPL is one of the biggest leagues in the world with <add number of yearly views>. We have chosen to use this dataset because of our curiosity, passion of the game , and because as Indians we eat live breathe cricket.  We have use the ball-by-ball information (since that was the format it was available in) for each match in their respective season and used that to populate our core/main table  called the match table. We use that to to derive many 
+
+https://cricsheet.org/matches/ 
+
+
+
+Example output: List seasons
+season_year
+-----------
+2008
+2009
+...
+2013
+...
+2025

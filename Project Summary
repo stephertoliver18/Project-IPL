@@ -67,7 +67,7 @@ Match analysis ** (if the schema permits)
 1. innings totals and run rates ( in powerplay, in the whole match) 
 
 Advanced queries
-1. venue trends [ teams with most home wins, venues with the most 200 plus scored and chased, venues batting first teams always won ]
+1. venue trends [ 1. teams with most home wins, 2. venues with the most 200 plus scored and chased, 3. venues batting first teams always won ]
 2. toss decision impact
 3. Matches won by the team chasing (win outcome by wickets), at a particular venue (home or away), defending, winning the toss [ can be broken down into 3-4 queries ]
 4. Compare two seasons for a player! ( compare two years, take two years for input and then compare wickets, economy, runs scored, POTM ) 

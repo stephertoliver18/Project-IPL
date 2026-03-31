@@ -59,18 +59,20 @@ Leaderboards
 1. top run scorers by season (orange Cap)
 2. top wicket takers by season (purple Cap)
 3. best players (overseas if you add that mapping) - M
-4. Most Player of the Match
+4. most Player of the Match awards
 5. Back
 Select Option:
 
-Match analysis
-1. view match summary (teams, toss, winner, margin, player of match)
-2. innings totals and run rates
+Match analysis ** (if the schema permits) 
+1. innings totals and run rates ( in powerplay, in the whole match) 
+2. 
 
 Advanced queries
-1. powerplay scoring rates
-2. venue trends
-3. toss decision impact
+1. venue trends [ teams with most home wins, venues with the most 200 plus scored and chased, venues batting first teams always won ]
+2. toss decision impact
+3. Matches won by the team chasing (win outcome by wickets), at a particular venue (home or away), defending, winning the toss [ can be broken down into 3-4 queries ]
+4. Compare two seasons for a player! ( compare two years, take two years for input and then compare wickets, economy, runs scored, POTM ) 
+5. Teams win % in for seasons (all, two, five years)
 
 Admin
 1. reset database (truncate)
@@ -78,13 +80,6 @@ Admin
 3. refresh stats tables
 4. Back
 Select Option
-
-
-Query Ideas:
-12. Compare two seasons for a player! 
-13. Teams win % in for seasons (all, two, five years)
-14.  Best Economy (career, season, match) 
-15.  Number of Matches won by the team chasing (at a particular venue (home or away), defending, winning the toss
 
 
 Summary:

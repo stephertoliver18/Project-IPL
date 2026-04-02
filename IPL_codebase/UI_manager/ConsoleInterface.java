@@ -3,9 +3,14 @@ package UI_manager;
 import java.util.Scanner;
 import Database_Connection_Manager.DatabaseManager;
 import Database_Schema_Manager.*;
+import Utility_Manger_Database.ConfigLoader;
 import Utility_Manger_Database.ConsoleColors;
+
+import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.io.Console;
+import java.io.File;
 
 public class ConsoleInterface {
     private DatabaseManager dbManager;
@@ -188,7 +193,7 @@ public class ConsoleInterface {
             
             switch (choice) {
                 case "1":
-                    loadFromJSON();
+                    loadJSONData();
                     break;
                 case "2":
                     loadSampleData();
@@ -209,20 +214,113 @@ public class ConsoleInterface {
         }
     }
     
-    private void loadFromJSON() {
-        ConsoleColors.printStep("Loading data from CSV files...");
-        System.out.print("Enter CSV file path: ");
-        String filePath = scanner.nextLine();
+    private void loadJSONData() {
+        ConsoleColors.printHeader("📥 LOAD JSON DATA");
         
-        System.out.print("Enter table name: ");
-        String tableName = scanner.nextLine();
+        // Display current configuration
+        ConfigLoader.printConfig();
         
-        ConsoleColors.printInfo("Loading " + tableName + " from " + filePath);
-        // TODO: Implement CSV loading
-        ConsoleColors.printSuccess("Data loaded successfully!");
+        // Options menu
+        System.out.println("Options:");
+        System.out.println("  1. Load from configured path: " + ConfigLoader.getJsonDataPath());
+        System.out.println("  2. Specify a different path");
+        System.out.println("  3. Update default path");
+        System.out.print("\nChoose option (1-3): ");
+        
+        String choice = scanner.nextLine();
+        String dirPath;
+        
+        switch (choice) {
+            case "1":
+                dirPath = ConfigLoader.getJsonDataPath();
+                ConsoleColors.printInfo("Using configured path: " + dirPath);
+                break;
+            case "2":
+                System.out.print("Enter directory path: ");
+                dirPath = scanner.nextLine();
+                break;
+            case "3":
+                System.out.print("Enter new default path: ");
+                dirPath = scanner.nextLine();
+                ConfigLoader.saveJsonPath(dirPath);
+                ConsoleColors.printSuccess("Default path updated!");
+                System.out.print("\nLoad from this path now? (y/n): ");
+                if (scanner.nextLine().equalsIgnoreCase("y")) {
+                    // Continue with loading
+                } else {
+                    return;
+                }
+                break;
+            default:
+                ConsoleColors.printError("Invalid option");
+                return;
+        }
+        
+        // Confirm before loading
+        File dir = new File(dirPath);
+        if (!dir.exists() || !dir.isDirectory()) {
+            ConsoleColors.printError("Directory does not exist: " + dirPath);
+            return;
+        }
+        
+        // Count JSON files
+        File[] jsonFiles = dir.listFiles((d, name) -> name.endsWith(".json"));
+        if (jsonFiles == null || jsonFiles.length == 0) {
+            ConsoleColors.printWarning("No JSON files found in directory");
+            return;
+        }
+        
+        ConsoleColors.printInfo("Found " + jsonFiles.length + " JSON files");
+        System.out.print("Proceed with loading? (y/n): ");
+        if (!scanner.nextLine().equalsIgnoreCase("y")) {
+            return;
+        }
+        
+        try {
+            JsonDataLoader loader = new JsonDataLoader(dbManager);
+            loader.loadMultipleFiles(dirPath);
+            
+            // Show summary
+            ConsoleColors.printSuccess("\n✓ Data loading completed!");
+            ConsoleColors.printInfo("  Successfully loaded: " + loader.getLoadedCount() + " files");
+            if (loader.getErrorCount() > 0) {
+                ConsoleColors.printWarning("  Failed: " + loader.getErrorCount() + " files");
+            }
+            ConsoleColors.printInfo("Data loaded. Summary tables may need to be updated to reflect new data.");
+            if (confirmAction("Update summary tables?", false)) {
+                updateSummaryTables();  // Call the function
+            }
+            
+        } catch (Exception e) {
+            ConsoleColors.printError("Error loading data: " + e.getMessage());
+            e.printStackTrace();
+        }
+
         pause();
     }
-    
+
+    private void updateSummaryTables() {
+        ConsoleColors.printHeader("📊 UPDATE SUMMARY TABLES");
+        ConsoleColors.printInfo("This will calculate and populate all summary tables:");
+        ConsoleColors.printMenuItem("", "• Player Season Batting Statistics");
+        ConsoleColors.printMenuItem("", "• Player Season Bowling Statistics");
+        ConsoleColors.printMenuItem("", "• Player Season Awards");
+        ConsoleColors.printMenuItem("", "• Team Season Records");
+        ConsoleColors.printMenuItem("", "• Season Champions");
+        
+        if (confirmAction("Proceed with summary table update?", true)) {
+            try {
+                SummaryTableUpdater updater = new SummaryTableUpdater(dbManager);
+                updater.updateAllSummaryTables();
+                updater.displaySummaryStats();
+            } catch (SQLException e) {
+                ConsoleColors.printError("Error updating summary tables: " + e.getMessage());
+            }
+        }
+        pause();
+    }
+
+        
     private void loadSampleData() {
         ConsoleColors.printWarning("This will load sample cricket data for testing");
         if (confirmAction("Proceed with sample data loading?", true)) {
@@ -428,18 +526,130 @@ private void dropEntireSchema() {
     }
     pause();
 }
+
     private void deleteAllData() {
         ConsoleColors.printHeader("🗑️ DELETE ALL DATA");
         ConsoleColors.printWarning("This will delete ALL data but keep the schema structure.");
+        ConsoleColors.printError("This action cannot be undone!");
         
         if (confirmAction("Delete all data from all tables?", true)) {
             ConsoleColors.printStep("Deleting all data...");
-            // TODO: Implement data deletion
-            ConsoleColors.printSuccess("All data deleted successfully!");
+            
+            try {
+                // Disable auto-commit for transaction
+                dbManager.getConnection().setAutoCommit(false);
+                
+                // Delete in reverse order of dependencies
+                String[] deleteStatements = {
+                    "DELETE FROM wicket_fielder",
+                    "DELETE FROM delivery_extra",
+                    "DELETE FROM wicket",
+                    "DELETE FROM delivery",
+                    "DELETE FROM [over]",
+                    "DELETE FROM powerplay",
+                    "DELETE FROM innings_target",
+                    "DELETE FROM innings",
+                    "DELETE FROM match_team",
+                    "DELETE FROM match_player",
+                    "DELETE FROM match_official",
+                    "DELETE FROM player_of_match",
+                    "DELETE FROM toss",
+                    "DELETE FROM outcome",
+                    "DELETE FROM match",
+                    // summary tables
+                    "DELETE FROM player_season_batting",
+                    "DELETE FROM player_season_bowling",
+                    "DELETE FROM team_season_record",
+                    "DELETE FROM player_season_awards",
+                    "DELETE FROM season_champion",
+                    // lookup tables 
+                    "DELETE FROM team",
+                    "DELETE FROM venue",
+                    "DELETE FROM person",
+                    "DELETE FROM wicket_type",
+                    "DELETE FROM extra_type",
+                    "DELETE FROM season"
+                };
+                
+                int totalDeleted = 0;
+                
+                try (Statement stmt = dbManager.getConnection().createStatement()) {
+                    for (String sql : deleteStatements) {
+                        try {
+                            int rowsAffected = stmt.executeUpdate(sql);
+                            if (rowsAffected > 0) {
+                                String tableName = sql.replace("DELETE FROM ", "");
+                                ConsoleColors.printSuccess("    ✓ Deleted " + rowsAffected + " rows from " + tableName);
+                                totalDeleted += rowsAffected;
+                            }
+                        } catch (SQLException e) {
+                            // Table might not exist or is already empty
+                            if (!e.getMessage().contains("does not exist")) {
+                                ConsoleColors.printWarning("    ⚠ Could not delete from " + sql.replace("DELETE FROM ", "") + ": " + e.getMessage());
+                            }
+                        }
+                    }
+                    
+                    // Commit the transaction
+                    dbManager.getConnection().commit();
+                    dbManager.getConnection().setAutoCommit(true);
+                    
+                    ConsoleColors.printSuccess("\n✓ All data deleted successfully!");
+                    ConsoleColors.printInfo("Total rows deleted: " + totalDeleted);
+                    
+                    // Reset sequences/identity if needed (SQL Server)
+                    resetIdentityColumns();
+                    
+                } catch (SQLException e) {
+                    // Rollback on error
+                    dbManager.getConnection().rollback();
+                    dbManager.getConnection().setAutoCommit(true);
+                    ConsoleColors.printError("Error deleting data: " + e.getMessage());
+                    throw e;
+                }
+                
+            } catch (SQLException e) {
+                ConsoleColors.printError("Failed to delete data: " + e.getMessage());
+                e.printStackTrace();
+            }
+            
+            pause();
         }
-        pause();
     }
-    
+
+    /**
+     * Reset identity columns to start from 1 again 
+     */
+    private void resetIdentityColumns() {
+        ConsoleColors.printStep("Resetting identity columns...");
+        
+        String[] identityTables = {
+            "match", "innings", "[over]", "delivery", "wicket", 
+            "powerplay", "team", "venue", "wicket_type", "extra_type"
+        };
+        
+        try (Statement stmt = dbManager.getConnection().createStatement()) {
+            for (String table : identityTables) {
+                try {
+                    // Check if table exists and has identity column
+                    String checkSql = "SELECT COUNT(*) FROM information_schema.columns " +
+                                    "WHERE table_name = '" + table.replace("[", "").replace("]", "") + 
+                                    "' AND is_identity = 'YES'";
+                    ResultSet rs = stmt.executeQuery(checkSql);
+                    if (rs.next() && rs.getInt(1) > 0) {
+                        // Reset identity column
+                        stmt.executeUpdate("DBCC CHECKIDENT ('" + table + "', RESEED, 0)");
+                        ConsoleColors.printInfo("    ✓ Reset identity for: " + table);
+                    }
+                } catch (SQLException e) {
+                    // Table might not exist or doesn't have identity
+                    // Ignore
+                }
+            }
+        } catch (SQLException e) {
+            ConsoleColors.printWarning("Could not reset all identity columns: " + e.getMessage());
+        }
+    }
     private void listAllTables() {
         try {
             schemaGenerator.listAllTables();

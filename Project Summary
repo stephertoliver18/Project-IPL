@@ -67,11 +67,15 @@ Match analysis ** (if the schema permits)
 1. innings totals and run rates ( in powerplay, in the whole match) 
 
 Advanced queries
-1. venue trends [ teams with most home wins, venues with the most 200 plus scored and chased, venues batting first teams always won ]
+1. venue trends [ 1. teams with most home wins, 2. venues with the most 200 plus scored and chased, 3. venues batting first teams always won ]
 2. toss decision impact
 3. Matches won by the team chasing (win outcome by wickets), at a particular venue (home or away), defending, winning the toss [ can be broken down into 3-4 queries ]
 4. Compare two seasons for a player! ( compare two years, take two years for input and then compare wickets, economy, runs scored, POTM ) 
 5. Teams win % in for seasons (all, two, five years)
+6. Head-to-head: batter vs bowler (runs, dismissals between two specific players)
+7. Death overs analysis (overs 16–20): run rates and wicket frequency
+8. Underperforming players: high matches played, low output (auction decision aid)
+9. Most impactful POTM players: award count vs win correlation, Player consistency: how often a batter crosses 30, 50 in a season 
 
 Admin
 1. reset database (truncate)

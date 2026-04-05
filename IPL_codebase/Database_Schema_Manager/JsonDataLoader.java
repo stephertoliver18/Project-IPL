@@ -394,9 +394,21 @@ public boolean loadJSONFile(String filePath) throws SQLException, IOException {
             }
         }
         
+        // Get match stage from event object
+        String matchStage = null;
+        int matchNumber = 0;
+        String eventName = null;
+        if (info.has("event")) {
+            JSONObject event = info.getJSONObject("event");
+            matchNumber = event.optInt("match_number", 0);
+            eventName = event.optString("name", null);
+            matchStage = event.optString("stage", null);  // Get the stage (Final, Semi-Final, etc.)
+        }
+        
+        // Updated INSERT statement with match_stage column
         String insertMatch = "INSERT INTO match (source_file, season_year, match_date, " +
-            "match_number, event_name, match_type, gender, balls_per_over, overs_limit, venue_id) " +
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+            "match_number, event_name, match_type, gender, balls_per_over, overs_limit, venue_id, match_stage) " +
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         
         try (PreparedStatement pstmt = dbManager.getConnection().prepareStatement(
                 insertMatch, Statement.RETURN_GENERATED_KEYS)) {
@@ -406,13 +418,6 @@ public boolean loadJSONFile(String filePath) throws SQLException, IOException {
             JSONArray dates = info.getJSONArray("dates");
             pstmt.setDate(3, java.sql.Date.valueOf(dates.getString(0)));
             
-            int matchNumber = 0;
-            String eventName = null;
-            if (info.has("event")) {
-                JSONObject event = info.getJSONObject("event");
-                matchNumber = event.optInt("match_number", 0);
-                eventName = event.optString("name", null);
-            }
             pstmt.setInt(4, matchNumber);
             pstmt.setString(5, eventName);
             pstmt.setString(6, info.getString("match_type"));
@@ -420,6 +425,7 @@ public boolean loadJSONFile(String filePath) throws SQLException, IOException {
             pstmt.setInt(8, info.getInt("balls_per_over"));
             pstmt.setInt(9, info.getInt("overs"));
             pstmt.setInt(10, venueId > 0 ? venueId : null);
+            pstmt.setString(11, matchStage);  // Set the match stage
             
             pstmt.executeUpdate();
             ResultSet rs = pstmt.getGeneratedKeys();

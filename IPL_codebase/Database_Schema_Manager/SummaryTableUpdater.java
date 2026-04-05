@@ -196,10 +196,10 @@ public class SummaryTableUpdater {
         }
     }
     
-    /**
+    /*******
      * Update season_champion table
      * Identifies the champion team for each season
-     */
+     *******/
     private void updateSeasonChampion() throws SQLException {
         ConsoleColors.printStep("Updating season champions...");
         
@@ -209,18 +209,22 @@ public class SummaryTableUpdater {
             ConsoleColors.printInfo("  Cleared existing season champion records");
         }
         
-        // Insert ONLY the final match (last match of the season)
+        // Insert ONLY ONE champion per season using ROW_NUMBER
         String findChampionsSql = 
+            "WITH RankedFinals AS ( " +
+            "  SELECT " +
+            "    m.season_year, " +
+            "    o.winner_team_id, " +
+            "    m.match_id, " +
+            "    ROW_NUMBER() OVER (PARTITION BY m.season_year ORDER BY m.match_date DESC, m.match_number DESC) AS rn " +
+            "  FROM match m " +
+            "  JOIN outcome o ON m.match_id = o.match_id " +
+            "  WHERE m.match_stage = 'Final' " +
+            ") " +
             "INSERT INTO season_champion (season_year, champion_team_id, final_match_id) " +
-            "SELECT " +
-            "  m.season_year, " +
-            "  o.winner_team_id, " +
-            "  MAX(m.match_id) AS final_match_id " +
-            "FROM match m " +
-            "JOIN outcome o ON m.match_id = o.match_id " +
-            "WHERE m.match_type LIKE '%Final%' " +
-            "   OR m.event_name LIKE '%Final%' " +
-            "GROUP BY m.season_year, o.winner_team_id";
+            "SELECT season_year, winner_team_id, match_id " +
+            "FROM RankedFinals " +
+            "WHERE rn = 1";
         
         int rowsInserted = 0;
         try (PreparedStatement pstmt = dbManager.getConnection().prepareStatement(findChampionsSql)) {
@@ -228,8 +232,33 @@ public class SummaryTableUpdater {
             updatedCount += rowsInserted;
             ConsoleColors.printSuccess("  ✓ Inserted " + rowsInserted + " season champion records");
         }
+        
+        // If no finals found, use the last match of each season as fallback
+        if (rowsInserted == 0) {
+            ConsoleColors.printInfo("  No Finals found, using last match of each season...");
+            
+            String findLastMatchSql = 
+                "WITH RankedMatches AS ( " +
+                "  SELECT " +
+                "    m.season_year, " +
+                "    o.winner_team_id, " +
+                "    m.match_id, " +
+                "    ROW_NUMBER() OVER (PARTITION BY m.season_year ORDER BY m.match_date DESC, m.match_number DESC) AS rn " +
+                "  FROM match m " +
+                "  JOIN outcome o ON m.match_id = o.match_id " +
+                ") " +
+                "INSERT INTO season_champion (season_year, champion_team_id, final_match_id) " +
+                "SELECT season_year, winner_team_id, match_id " +
+                "FROM RankedMatches " +
+                "WHERE rn = 1";
+            
+            try (PreparedStatement pstmt = dbManager.getConnection().prepareStatement(findLastMatchSql)) {
+                rowsInserted = pstmt.executeUpdate();
+                updatedCount += rowsInserted;
+                ConsoleColors.printSuccess("  ✓ Inserted " + rowsInserted + " season champion records (by last match)");
+            }
+        }
     }
-  
     
     /**
      * Alternative method using stored procedures for better performance

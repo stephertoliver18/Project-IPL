@@ -110,6 +110,7 @@ public class SchemaGenerator {
                 "  match_date DATE," +
                 "  match_number INT," +
                 "  event_name VARCHAR(200)," +
+                "  match_stage VARCHAR(50)," +
                 "  match_type VARCHAR(50)," +
                 "  gender VARCHAR(20)," +
                 "  balls_per_over INT," +

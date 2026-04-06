@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Scanner;
 import Database_Connection_Manager.DatabaseManager;
+import Database_Queries.CustomQueryExecutor;
 import Database_Queries.QueryExecutor;
 import Database_Schema_Manager.*;
 import Utility_Manger_Database.ConfigLoader;
@@ -524,18 +525,39 @@ private void advancedQueriesMenu() {
     
     private void customQueryMenu() {
         ConsoleColors.printHeader("🔍 CUSTOM SQL QUERY");
-        ConsoleColors.printWarning("Enter your SQL query (SELECT statements only for safety)");
-        System.out.print("\n" + ConsoleColors.CYAN + "SQL Query: " + ConsoleColors.RESET);
+        
+        ConsoleColors.printWarning("Only SELECT queries are allowed");
+        ConsoleColors.printInfo("Results limited to 500 rows");
+        ConsoleColors.printInfo("Query timeout: 30 seconds");
+        
+        System.out.println("\n" + ConsoleColors.CYAN_BOLD + "Examples:" + ConsoleColors.RESET);
+        System.out.println("  SELECT * FROM person WHERE full_name LIKE '%Kohli%'");
+        System.out.println("  SELECT season_year, COUNT(*) FROM match GROUP BY season_year");
+        System.out.println("  SELECT TOP 10 full_name, runs FROM player_season_batting ORDER BY runs DESC");
+        
+        System.out.println("\n" + ConsoleColors.GREEN_BOLD + "Enter your SQL query:" + ConsoleColors.RESET);
+        System.out.print(ConsoleColors.CYAN + "SQL> " + ConsoleColors.RESET);
         String customQuery = scanner.nextLine();
         
-        // Basic SQL injection prevention
-        if (customQuery.toLowerCase().trim().startsWith("select")) {
-            ConsoleColors.printStep("Executing custom query...");
-            // TODO: Execute custom query
-            ConsoleColors.printSuccess("Query executed!");
-        } else {
-            ConsoleColors.printError("Only SELECT queries are allowed for security!");
+        if (customQuery.trim().isEmpty()) {
+            ConsoleColors.printError("No query entered");
+            pause();
+            return;
         }
+        
+        // Show query and confirm
+        ConsoleColors.printStep("Query: " + customQuery);
+        System.out.print("\nExecute this query? (y/n): ");
+        if (!scanner.nextLine().equalsIgnoreCase("y")) {
+            ConsoleColors.printInfo("Query cancelled");
+            pause();
+            return;
+        }
+        
+        // Execute
+        CustomQueryExecutor executor = new CustomQueryExecutor(dbManager);
+        executor.executeCustomQuery(customQuery);
+        
         pause();
     }
     

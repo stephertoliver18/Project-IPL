@@ -1,7 +1,6 @@
 package UI_manager;
 
-import java.util.ArrayList;
-import java.util.Collections;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Scanner;
 import Database_Connection_Manager.DatabaseManager;
@@ -15,10 +14,6 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.io.Console;
 import java.io.File;
-import java.nio.file.DirectoryStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 
 public class ConsoleInterface {
     private DatabaseManager dbManager;
@@ -581,8 +576,14 @@ private void advancedQueriesMenu() {
         }
     }
     
-    private void loadJSONData() {
+    /**
+     * Common method to load JSON files with path selection
+     * @param maxFiles Maximum number of files to load (0 = load all)
+     * @param autoUpdateSummary Whether to automatically update summary tables
+     */
+    private void loadJSONFiles(int maxFiles, boolean autoUpdateSummary) {
         ConsoleColors.printHeader("📥 LOAD JSON DATA");
+
         
         // Display current configuration
         ConfigLoader.printConfig();
@@ -623,21 +624,39 @@ private void advancedQueriesMenu() {
                 return;
         }
         
-        // Confirm before loading
+        // Confirm directory exists
         File dir = new File(dirPath);
         if (!dir.exists() || !dir.isDirectory()) {
             ConsoleColors.printError("Directory does not exist: " + dirPath);
+            pause();
             return;
         }
         
-        // Count JSON files
-        File[] jsonFiles = dir.listFiles((d, name) -> name.endsWith(".json"));
-        if (jsonFiles == null || jsonFiles.length == 0) {
+        // Get JSON files
+        File[] allJsonFiles = dir.listFiles((d, name) -> name.endsWith(".json"));
+        if (allJsonFiles == null || allJsonFiles.length == 0) {
             ConsoleColors.printWarning("No JSON files found in directory");
+            pause();
             return;
         }
         
-        ConsoleColors.printInfo("Found " + jsonFiles.length + " JSON files");
+        // Sort files alphabetically
+        Arrays.sort(allJsonFiles, (a, b) -> a.getName().compareTo(b.getName()));
+        
+        // Determine which files to load
+        List<File> filesToLoad;
+        String loadDescription;
+        
+        if (maxFiles > 0 && allJsonFiles.length > maxFiles) {
+            filesToLoad = Arrays.asList(allJsonFiles).subList(0, maxFiles);
+            loadDescription = "first " + maxFiles + " files";
+        } else {
+            filesToLoad = Arrays.asList(allJsonFiles);
+            loadDescription = "all " + allJsonFiles.length + " files";
+        }
+        
+        ConsoleColors.printInfo("Found " + allJsonFiles.length + " JSON files total");
+        ConsoleColors.printInfo("Loading " + loadDescription);
         System.out.print("Proceed with loading? (y/n): ");
         if (!scanner.nextLine().equalsIgnoreCase("y")) {
             return;
@@ -645,25 +664,68 @@ private void advancedQueriesMenu() {
         
         try {
             JsonDataLoader loader = new JsonDataLoader(dbManager);
-            loader.loadMultipleFiles(dirPath);
             
-            // Show summary
-            ConsoleColors.printSuccess("\n✓ Data loading completed!");
-            ConsoleColors.printInfo("  Successfully loaded: " + loader.getLoadedCount() + " files");
-            if (loader.getErrorCount() > 0) {
-                ConsoleColors.printWarning("  Failed: " + loader.getErrorCount() + " files");
+            // Load files one by one
+            int loadedCount = 0;
+            int errorCount = 0;
+            int current = 0;
+            int total = filesToLoad.size();
+            
+            System.out.println();
+            for (File file : filesToLoad) {
+                current++;
+                System.out.print(ConsoleColors.CYAN + "[" + current + "/" + total + "] " + ConsoleColors.RESET);
+                
+                try {
+                    boolean loaded = loader.loadJSONFile(file.getAbsolutePath());
+                    if (loaded) {
+                        loadedCount++;
+                    }
+                } catch (Exception e) {
+                    errorCount++;
+                    String errorMsg = e.getMessage();
+                    if (errorMsg != null && errorMsg.length() > 100) {
+                        errorMsg = errorMsg.substring(0, 100) + "...";
+                    }
+                    ConsoleColors.printError("Failed: " + errorMsg);
+                }
             }
-            ConsoleColors.printInfo("Data loaded. Summary tables may need to be updated to reflect new data.");
-            if (confirmAction("Update summary tables?", false)) {
-                updateSummaryTables();  // Call the function
+            
+            // Commit the changes
+            dbManager.getConnection().commit();
+            
+            System.out.println();
+            ConsoleColors.printSuccess("✓ Data loading completed!");
+            ConsoleColors.printInfo("Successfully loaded: " + loadedCount + " files");
+            if (errorCount > 0) {
+                ConsoleColors.printWarning("Failed to load: " + errorCount + " files");
+            }
+            
+            // Auto-update summary tables if requested or ask user
+            if (autoUpdateSummary) {
+                ConsoleColors.printInfo("Auto-updating summary tables...");
+                updateSummaryTables();
+            } else if (loadedCount > 0) {
+                System.out.print("\n" + ConsoleColors.YELLOW + "Update summary tables with new data? (y/n): " + ConsoleColors.RESET);
+                String updateSummary = scanner.nextLine();
+                if (updateSummary.equalsIgnoreCase("y")) {
+                    updateSummaryTables();
+                }
             }
             
         } catch (Exception e) {
             ConsoleColors.printError("Error loading data: " + e.getMessage());
             e.printStackTrace();
         }
-
+        
         pause();
+    }
+
+    /**
+     * Load all JSON files from configured path
+     */
+    private void loadJSONData() {
+        loadJSONFiles(0, false);  // 0 = load all files, false = ask about summary tables
     }
 
     private void updateSummaryTables() {
@@ -688,93 +750,16 @@ private void advancedQueriesMenu() {
     }
 
         
+    /**
+     * Load sample data (first 10 JSON files)
+     */
     private void loadSampleData() {
-        ConsoleColors.printHeader("📥 LOAD SAMPLE DATA (First 10 JSON Files)");
+        ConsoleColors.printHeader("📥 LOAD SAMPLE DATA");
         ConsoleColors.printWarning("This will load the first 10 JSON files for testing purposes");
         
-        // Define the path to your JSON files
-        String defaultPath = "/Users/arya/Documents/university of manitoba/4TH YEAR Courses/COMP-3380/IPL_Project/ipl_json";
-        
         if (confirmAction("Proceed with loading sample data?", true)) {
-            ConsoleColors.printStep("Loading first 10 JSON files...");
-            
-            try {
-                Path dir = Paths.get(defaultPath);
-                if (!Files.exists(dir)) {
-                    ConsoleColors.printError("Directory does not exist: " + defaultPath);
-                    pause();
-                    return;
-                }
-                
-                // Get all JSON files and take first 10
-                List<Path> allJsonFiles = new ArrayList<>();
-                try (DirectoryStream<Path> stream = Files.newDirectoryStream(dir, "*.json")) {
-                    for (Path path : stream) {
-                        allJsonFiles.add(path);
-                    }
-                }
-                
-                // Sort files to get consistent first 10
-                Collections.sort(allJsonFiles, (a, b) -> a.getFileName().toString().compareTo(b.getFileName().toString()));
-                
-                // Take first 10 files
-                List<Path> sampleFiles = allJsonFiles.stream().limit(10).collect(ArrayList::new, ArrayList::add, ArrayList::addAll);
-                
-                if (sampleFiles.isEmpty()) {
-                    ConsoleColors.printError("No JSON files found in directory");
-                    pause();
-                    return;
-                }
-                
-                ConsoleColors.printInfo("Found " + sampleFiles.size() + " sample files to load");
-                System.out.println();
-                
-                // Create a new loader instance
-                JsonDataLoader loader = new JsonDataLoader(dbManager);
-                
-                // Load each sample file
-                int loadedCount = 0;
-                int errorCount = 0;
-                int current = 0;
-                int total = sampleFiles.size();
-                
-                for (Path file : sampleFiles) {
-                    current++;
-                    System.out.print(ConsoleColors.CYAN + "[" + current + "/" + total + "] " + ConsoleColors.RESET);
-                    
-                    try {
-                        boolean loaded = loader.loadJSONFile(file.toString());
-                        if (loaded) {
-                            loadedCount++;
-                        }
-                    } catch (Exception e) {
-                        errorCount++;
-                        ConsoleColors.printError("Failed: " + e.getMessage());
-                    }
-                }
-                
-                // Commit the changes
-                dbManager.getConnection().commit();
-                
-                System.out.println();
-                ConsoleColors.printSuccess("✓ Sample data loading completed!");
-                ConsoleColors.printInfo("Successfully loaded: " + loadedCount + " files");
-                if (errorCount > 0) {
-                    ConsoleColors.printWarning("Failed to load: " + errorCount + " files");
-                }
-                
-                // Ask if user wants to update summary tables
-                System.out.print("\n" + ConsoleColors.YELLOW + "Update summary tables with sample data? (y/n): " + ConsoleColors.RESET);
-                String updateSummary = scanner.nextLine();
-                if (updateSummary.equalsIgnoreCase("y")) {
-                    updateSummaryTables();
-                }
-                
-            } catch (Exception e) {
-                ConsoleColors.printError("Error loading sample data: " + e.getMessage());
-                e.printStackTrace();
-            }
-            
+            loadJSONFiles(10, true);  // 10 = load first 10 files, true = auto-update summary tables
+        } else {
             pause();
         }
     }

@@ -37,6 +37,8 @@ public class ConsoleColors {
     public static final String PURPLE_BACKGROUND = "\u001B[45m";
     public static final String CYAN_BACKGROUND = "\u001B[46m";
     public static final String WHITE_BACKGROUND = "\u001B[47m";
+
+   public static final String INFO = "\u001B[36m";  
     
     // Helper methods
     public static void printSuccess(String message) {

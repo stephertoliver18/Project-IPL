@@ -11,6 +11,232 @@
 
 ---
 
+Here's the complete **"How to Run"** section you can copy directly into your README:
+
+---
+
+### Prerequisites
+- SSH access to `aviary.cs.umanitoba.ca`
+- Java 17+ installed on Aviary
+- VPN connection to university network (if off-campus)
+
+---
+
+### Step 1: Navigate to Project Directory
+
+```bash
+cd ~/IPL_Project/IPL_codebase (IMPORTANT YOU HAVE TO IN IPL_Codebase to run make)
+
+---
+
+### Step 3: View Available Commands
+
+```bash
+make help
+```
+
+**Output:**
+```
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Cricket Database Management System - Available Commands
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  make build     - Compile all Java source files
+  make run       - Build and run the application
+  make clean     - Remove all compiled .class files
+  make deps      - Download required JAR dependencies
+  make help      - Show this help message
+```
+
+---
+
+### Step 4: Download Dependencies (First Time Only)
+
+```bash
+make deps
+```
+
+**Output:**
+```
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Downloading Dependencies
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+➤ Downloading Microsoft SQL Server JDBC Driver...
+✓ JDBC driver downloaded (1.5M)
+
+➤ Downloading JSON-java library...
+✓ JSON library downloaded (76K)
+
+✓ Dependencies ready
+```
+
+---
+
+### Step 5: Configure Database Credentials
+
+Create the `auth.cfg` file:
+
+```bash
+nano auth.cfg
+```
+
+Add the following lines:
+
+```properties
+
+username=tyagia
+password=7956406
+
+```
+
+Save and exit (`Ctrl+X`, then `Y`, then `Enter`).
+
+
+---
+
+### Step 6: Build the Project
+
+```bash
+make build
+```
+
+**Expected Output:**
+```
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Building Cricket Database System
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+➤ Checking dependencies...
+✓ JDBC driver found
+✓ JSON library found
+➤ Compiling source files...
+✓ Compilation successful!
+```
+
+---
+
+### Step 7: Run the Application
+
+```bash
+make run
+```
+
+**Expected Output:**
+```
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Starting Cricket Database System
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+➤ Checking configuration...
+✓ Configuration file found
+
+➤ Launching application...
+
+  ██████╗██████╗ ██╗ ██████╗██╗  ██╗███████╗████████╗
+ ██╔════╝██╔══██╗██║██╔════╝██║ ██╔╝██╔════╝╚══██╔══╝
+ ██║     ██████╔╝██║██║     █████╔╝ █████╗     ██║   
+ ██║     ██╔══██╗██║██║     ██╔═██╗ ██╔══╝     ██║   
+ ╚██████╗██║  ██║██║╚██████╗██║  ██╗███████╗   ██║   
+  ╚═════╝╚═╝  ╚═╝╚═╝ ╚═════╝╚═╝  ╚═╝╚══════╝   ╚═╝   
+
+            Cricket Database Management System
+            ═════════════════════════════════
+
+✓ Connected to database: cs3380
+
+╔══════════════════════════════════════════════════════════════╗
+║                     M A I N   M E N U                        ║
+╚══════════════════════════════════════════════════════════════╝
+
+  [1] 📊 QUERIES - Run interesting queries and analysis
+  [2] 📥 DATA LOADER - Load and populate database
+  [3] 🔒 ADMIN CONTROL - Login required
+  [4] 🚪 EXIT - Close application
+
+Enter your choice:
+```
+
+---
+
+### Step 8: Admin Authentication (For Schema Management)
+
+To access admin functions:
+
+1. Type `3` and press Enter
+2. Enter credentials when prompted:
+
+```
+Enter username: tyagia
+Enter password: 7956406
+```
+
+**Output:**
+```
+✓ Authentication successful!
+✓ Welcome, Administrator tyagia
+```
+
+---
+
+### Step 9: Load Data (First Time Setup)
+
+1. From Main Menu, select `[2] DATA LOADER`
+2. Select `[1] Load from JSON Files`
+3. Choose option `1` (Load from configured path)
+4. Confirm loading when prompted
+
+**For quick testing:** Select `[2] Load Sample Data` to load only the first 10 JSON files.
+
+---
+
+### Step 10: Run Queries
+
+1. From Main Menu, select `[1] QUERIES`
+2. Choose a category:
+   - `1` - Batting Leaderboards
+   - `2` - Bowling Leaderboards
+   - `3` - Team Statistics
+   - `4` - Venue & Match Statistics
+   - `5` - Season Summary
+   - `6` - Player Awards & Records
+   - `7` - Advanced Queries
+   - `8` - Show Query Examples
+3. Select a specific query and view results
+
+---
+
+### Useful Commands Summary
+
+| Command | Action |
+|---------|--------|
+| `make help` | Show all available commands |
+| `make build` | Compile the project |
+| `make run` | Build and run the application |
+| `make clean` | Remove compiled .class files |
+| `make deps` | Download dependencies |
+| `make info` | Show project information |
+| `make test` | Test JDBC and JSON libraries |
+
+---
+
+### Troubleshooting
+
+| Issue | Solution |
+|-------|----------|
+| `make: command not found` | Install make or compile manually: `javac -cp .:lib/* Database_*/*.java UI_manager/*.java Utility_Manger_Database/*.java Main.java` |
+| `Connection refused` | Ensure VPN is connected (if off-campus) |
+| `Class not found` | Run `make deps` to download JAR files |
+| `auth.cfg not found` | Create auth.cfg with credentials (Step 5) |
+| `Permission denied` | Run `chmod +x makefile` |
+
+---
+
+### Stopping the Application
+
+- Press `Ctrl+C` to terminate
+- Or select `[4] EXIT` from the Main Menu
+
+__________________________________________________________________________________________________________________________________________________________________________________________________________________________
+                                                                                    GITHUB DOCUMENTATION 
 ## 🚀 Features
 
 ### Database Architecture
@@ -254,21 +480,6 @@ SELECT 'match' AS table_name, COUNT(*) FROM match
 UNION ALL SELECT 'delivery', COUNT(*) FROM delivery
 UNION ALL SELECT 'wicket', COUNT(*) FROM wicket;
 ```
-
----
-
-## 📝 Makefile Commands
-
-```bash
-make build     # Compile all Java source files
-make run       # Build and run the application
-make clean     # Remove all .class files
-make deps      # Download JDBC and JSON JARs
-make help      # Show available commands
-make info      # Display project information
-make test      # Test dependencies (JDBC, JSON)
-```
-
 
 ---
 

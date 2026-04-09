@@ -263,9 +263,10 @@ public class ConsoleInterface {
         
         System.out.println("\n  " + ConsoleColors.YELLOW_BOLD + "For assistance:" + ConsoleColors.RESET);
         System.out.println("    • " + ConsoleColors.CYAN + "Course:" + ConsoleColors.RESET + " COMP 3380 - Database Concepts");
-        System.out.println("    • " + ConsoleColors.CYAN + "Instructor:" + ConsoleColors.RESET + " Contact via UMLearn");
+        System.out.println("    • " + ConsoleColors.CYAN + "Instructor:" + ConsoleColors.RESET + " Adam Pazdor");
+        System.out.println("    • " + ConsoleColors.CYAN + "Code Manager:" + ConsoleColors.RESET + " Arya Tyagi");
         System.out.println("    • " + ConsoleColors.CYAN + "Documentation:" + ConsoleColors.RESET + " See project README.md");
-        System.out.println("    • " + ConsoleColors.CYAN + "Source Code:" + ConsoleColors.RESET + " Available on GitHub repository");
+        System.out.println("    • " + ConsoleColors.CYAN + "Source Code:" + ConsoleColors.RESET + " Available on GitHub repository -- (https://github.com/arya-tyagi/IPL-Database-Management-System)");
         
         // ==================== FOOTER ====================
         System.out.println("\n" + ConsoleColors.PURPLE_BOLD + "═══════════════════════════════════════════════════════════════════════════════════════════════════════" + ConsoleColors.RESET);
